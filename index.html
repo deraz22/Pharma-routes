@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#132b4a"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon-192.png">
+<title>دليل خطوط سير الصيدليات</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#667085;--line:#dce2ea;--blue:#175cd3;--red:#b42318;--green:#067647}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:#132b4a;color:#fff;padding:20px 16px}header h1{margin:0 0 7px;font-size:22px}header p{margin:0;color:#d6e4f5;font-size:14px}
+main{max-width:850px;margin:16px auto;padding:0 12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #1720330a}
+h2{font-size:18px;margin:0 0 12px}.hint{font-size:13px;color:var(--muted);line-height:1.7}
+label{display:block;font-weight:bold;font-size:14px;margin:10px 0 6px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white;color:var(--ink)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+button{border:0;border-radius:9px;padding:12px 15px;font:inherit;font-weight:bold;cursor:pointer;background:var(--blue);color:white}
+.tab{background:#e3eaf4;color:#17365d}.tab.active{background:var(--blue);color:white}
+.secondary{background:#e8eef7;color:#17365d}.danger{background:#fee4e2;color:var(--red)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hidden{display:none!important}.route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.route-card{background:#eaf1fb;color:#17365d;border:1px solid #cbd8eb;padding:14px 10px;text-align:center}
+.route-card strong,.route-card small{display:block}.route-card small{margin-top:5px;color:#52657d;font-weight:normal}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:11px 0}
+.item small{display:block;color:var(--muted);margin-top:4px}.item button{padding:7px 10px;font-size:12px}
+.pharmacy-choice{display:block;width:100%;text-align:right;background:#f7f9fc;color:var(--ink);border:1px solid var(--line);margin:8px 0;padding:13px}
+.pharmacy-choice small{display:block;color:var(--muted);font-weight:normal;margin-top:4px}
+.answer{border:2px solid #9ac9b2;background:#effaf4;border-radius:12px;padding:16px;margin-top:12px}
+.answer strong{color:var(--green);font-size:20px}.empty{color:var(--muted);padding:12px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:560px){.item{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body>
+<header><h1>دليل الصيدليات وخطوط السير</h1><p>صفحة لإضافة البيانات، وصفحة لمعرفة خط السير من اسم الصيدلية</p></header>
+<main>
+<div class="tabs">
+<button id="tabManage" class="tab active" onclick="showPage('manage')">إضافة الخطوط والصيدليات</button>
+<button id="tabLookup" class="tab" onclick="showPage('lookup')">معرفة خط الصيدلية</button>
+</div>
+
+<section id="managePage">
+<div class="card">
+<h2>إضافة خط سير</h2>
+<label for="routeName">اسم الخط</label><input id="routeName" placeholder="مثال: خط شبرا">
+<div class="actions"><button onclick="addRoute()">حفظ الخط</button></div>
+<div id="routeList"></div>
+</div>
+<div class="card">
+<h2>إضافة صيدلية إلى خط</h2>
+<label for="pharmacyName">اسم الصيدلية كما يظهر في الورقة</label><input id="pharmacyName" placeholder="مثال: فريد شوقي شبرا">
+<label for="routeSelect">اختار خط السير التابع له</label><select id="routeSelect"><option value="">أضف خط سير أولًا</option></select>
+<label for="area">المنطقة أو العنوان المميز</label><input id="area" placeholder="مثال: شبرا / عرابي / مصطرد">
+<label for="notes">ملاحظات (اختياري)</label><input id="notes" placeholder="علامة تساعدك تميز الفرع">
+<div class="actions"><button onclick="addPharmacy()">حفظ الصيدلية</button></div>
+</div>
+<div class="card">
+<h2>كل الصيدليات المسجلة</h2><div id="allPharmacies"></div>
+<div class="actions">
+<button class="secondary" onclick="exportData()">نسخة احتياطية</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">استيراد نسخة</button>
+<button class="danger" onclick="clearAll()">مسح البيانات</button>
+<input id="importFile" class="hidden" type="file" accept="application/json" onchange="importData(event)">
+</div>
+<p class="hint">البيانات محفوظة على نفس الجهاز والمتصفح. احتفظ بنسخة احتياطية.</p>
+</div>
+</section>
+
+<section id="lookupPage" class="hidden">
+<div class="card">
+<h2>اختار اسم الصيدلية</h2>
+<p class="hint">اكتب جزءًا من اسم الصيدلية أو اختارها من القائمة. اضغط على الاسم ليظهر خط السير التابع لها.</p>
+<label for="lookupSearch">بحث باسم الصيدلية</label><input id="lookupSearch" placeholder="مثال: فريد شوقي">
+<div id="lookupResults"></div>
+<div id="routeAnswer"></div>
+</div>
+</section>
+</main>
+<footer>يعمل دون إنترنت — احفظ نسخة احتياطية من بياناتك بانتظام</footer>
+<script>
+const KEY='pharmacy_routes_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"routes":[],"pharmacies":[]}');
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function norm(s){return (s||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('ar')}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function routeName(id){return db.routes.find(r=>r.id===id)?.name||'خط غير معروف'}
+function showPage(page){
+ const manage=page==='manage';
+ $('managePage').classList.toggle('hidden',!manage);$('lookupPage').classList.toggle('hidden',manage);
+ $('tabManage').classList.toggle('active',manage);$('tabLookup').classList.toggle('active',!manage);
+ if(!manage)renderLookup();
+}
+function addRoute(){
+ const name=$('routeName').value.trim();if(!name)return alert('اكتب اسم الخط أولًا');
+ if(db.routes.some(r=>norm(r.name)===norm(name)))return alert('اسم الخط مسجل بالفعل');
+ db.routes.push({id:Date.now().toString()+Math.random().toString(16).slice(2),name});$('routeName').value='';save();
+}
+function addPharmacy(){
+ const name=$('pharmacyName').value.trim(),routeId=$('routeSelect').value;
+ if(!name)return alert('اكتب اسم الصيدلية');if(!routeId)return alert('اختار خط السير');
+ const same=db.pharmacies.filter(p=>norm(p.name)===norm(name));
+ if(same.length&&!confirm('الاسم ده مسجل قبل كده. هل ده فرع مختلف فعلًا؟ راجع المنطقة والخط.'))return;
+ db.pharmacies.push({id:Date.now().toString()+Math.random().toString(16).slice(2),name,routeId,area:$('area').value.trim(),notes:$('notes').value.trim()});
+ ['pharmacyName','area','notes'].forEach(id=>$(id).value='');save();
+}
+function renderRoutes(){
+ $('routeSelect').innerHTML='<option value="">اختار خط السير</option>'+db.routes.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+ $('routeList').innerHTML=db.routes.length?db.routes.map(r=>`<div class="item"><div><b>${esc(r.name)}</b><small>${db.pharmacies.filter(p=>p.routeId===r.id).length} صيدلية</small></div><button class="danger" onclick="deleteRoute('${esc(r.id)}')">حذف الخط</button></div>`).join(''):'<p class="empty">لم تضف خطوط سير بعد.</p>';
+}
+function renderPharmacies(){
+ $('allPharmacies').innerHTML=db.pharmacies.length?db.pharmacies.map(p=>`<div class="item"><div><b>${esc(p.name)}</b><small>${esc(routeName(p.routeId))}${p.area?' — '+esc(p.area):''}</small></div><div class="actions"><button class="secondary" onclick="editPharmacy('${esc(p.id)}')">تعديل</button><button class="danger" onclick="deletePharmacy('${esc(p.id)}')">حذف</button></div></div>`).join(''):'<p class="empty">لم تضف صيدليات بعد.</p>';
+}
+function renderLookup(){
+ const q=norm($('lookupSearch').value),list=db.pharmacies.filter(p=>!q||norm(p.name).includes(q)||norm(p.area).includes(q));
+ $('lookupResults').innerHTML=list.length?list.map(p=>`<button class="pharmacy-choice" onclick="showAnswer('${esc(p.id)}')"><b>${esc(p.name)}</b><small>${p.area?'المنطقة: '+esc(p.area):'اضغط لمعرفة خط السير'}</small></button>`).join(''):'<p class="empty">لا توجد صيدليات مطابقة. تأكد من تسجيلها في صفحة الإضافة.</p>';
+}
+function showAnswer(id){
+ const p=db.pharmacies.find(x=>x.id===id);if(!p)return;
+ $('routeAnswer').innerHTML=`<div class="answer"><div>الصيدلية المختارة: <b>${esc(p.name)}</b></div>${p.area?'<div>المنطقة: '+esc(p.area)+'</div>':''}<p>خط السير التابع لها:</p><strong>${esc(routeName(p.routeId))}</strong>${p.notes?'<p class="hint">ملاحظة: '+esc(p.notes)+'</p>':''}</div>`;
+}
+function editPharmacy(id){
+ const p=db.pharmacies.find(x=>x.id===id);if(!p)return;
+ const name=prompt('اسم الصيدلية',p.name);if(name===null)return;
+ const area=prompt('المنطقة أو العنوان',p.area||'');if(area===null)return;
+ const route=prompt('اكتب اسم الخط بالضبط:\\n'+db.routes.map(r=>r.name).join('\\n'),routeName(p.routeId));if(route===null)return;
+ const r=db.routes.find(x=>norm(x.name)===norm(route));if(!r)return alert('اسم الخط غير موجود، لم يتم الحفظ.');
+ p.name=name.trim();p.area=area.trim();p.routeId=r.id;save();
+}
+function deletePharmacy(id){if(confirm('حذف الصيدلية؟')){db.pharmacies=db.pharmacies.filter(p=>p.id!==id);save()}}
+function deleteRoute(id){
+ if(db.pharmacies.some(p=>p.routeId===id))return alert('لا يمكن حذف الخط قبل نقل أو حذف الصيدليات التابعة له.');
+ if(confirm('حذف خط السير؟')){db.routes=db.routes.filter(r=>r.id!==id);save()}
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='pharmacy-routes-backup.json';a.click();URL.revokeObjectURL(a.href);
+}
+function importData(e){
+ const f=e.target.files[0];if(!f)return;const reader=new FileReader();
+ reader.onload=()=>{try{const x=JSON.parse(reader.result);if(!Array.isArray(x.routes)||!Array.isArray(x.pharmacies))throw 0;if(confirm('استبدال البيانات الحالية بالنسخة المستوردة؟')){db=x;save()}}catch(_){alert('ملف النسخة غير صالح')}e.target.value=''};
+ reader.readAsText(f);
+}
+function clearAll(){if(confirm('تأكيد مسح كل الخطوط والصيدليات؟')){db={routes:[],pharmacies:[]};save()}}
+function renderAll(){renderRoutes();renderPharmacies();renderLookup()}
+$('lookupSearch').addEventListener('input',()=>{$('routeAnswer').innerHTML='';renderLookup()});
+renderAll();
+</script><script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+}
+</script>
+</body></html>
